@@ -1,7 +1,8 @@
 import { useState, Suspense } from 'react'
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { Menu, X, LogOut, Bell } from 'lucide-react'
+import { Menu, X, LogOut, Bell, KeyRound } from 'lucide-react'
+import ChangePasswordModal from '../components/common/ChangePasswordModal'
 import { useAuthStore, LOGIN_PATH } from '../store/authStore'
 import { STRINGS } from '../constants/strings'
 import type { ComponentType } from 'react'
@@ -50,6 +51,7 @@ function ContentLoader() {
 
 export default function PortalLayout({ navItems, portalName, bottomNav, profilePath = '/app/profile', banner }: PortalLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [changingPassword, setChangingPassword] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
   const { role, logout: storeLogout } = useAuthStore()
@@ -150,8 +152,16 @@ export default function PortalLayout({ navItems, portalName, bottomNav, profileP
           </div>
         </button>
         <button
-          onClick={logout}
+          onClick={() => { setChangingPassword(true); setSidebarOpen(false) }}
           className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm mt-1 transition-colors text-white/35 hover:text-white/75 hover:bg-white/5"
+        >
+          <KeyRound size={16} className="ml-1 shrink-0" />
+          <span className="font-medium">Change password</span>
+        </button>
+        {changingPassword && <ChangePasswordModal onClose={() => setChangingPassword(false)} />}
+        <button
+          onClick={logout}
+          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors text-white/35 hover:text-white/75 hover:bg-white/5"
         >
           <LogOut size={16} className="ml-1 shrink-0" />
           <span className="font-medium">Sign out</span>

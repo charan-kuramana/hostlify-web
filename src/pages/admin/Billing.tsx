@@ -99,9 +99,9 @@ export default function Billing() {
       ) : <p className="text-sm text-gray-500 mb-4">Only the owner can change the plan.</p>}
 
       {payments.length > 0 && (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
           <h3 className="font-bold text-gray-800 text-sm px-5 pt-4 pb-2">Payment history</h3>
-          <table className="w-full text-sm">
+          <table className="w-full text-sm min-w-[520px]">
             <thead className="text-xs text-gray-400"><tr><th className="text-left px-5 py-2">Paid on</th><th className="text-left px-2">Plan</th><th className="text-left px-2">Period</th><th className="text-right px-5">Amount</th></tr></thead>
             <tbody>
               {payments.map((p: any) => (

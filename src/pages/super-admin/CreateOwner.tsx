@@ -4,14 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, UserPlus, Building2 } from 'lucide-react'
 import PageHeader from '../../components/ui/PageHeader'
 import { useToastStore } from '../../store/toastStore'
-import { createOwner, apiErrorMessage, PLANS, FEATURE_FLAGS } from '../../api/superadmin'
-
-const PLAN_FEATURES: Record<string, string[]> = {
-  FREE: ['1 hostel', 'Up to 30 beds', 'Weekly menu only'],
-  STARTER: ['1 hostel', 'Up to 75 beds', 'Basic reports', 'Email support'],
-  PROFESSIONAL: ['Up to 3 hostels', 'Up to 200 beds', 'Advanced reports', 'Priority support'],
-  ENTERPRISE: ['Up to 10 hostels', 'Up to 1000 beds', 'Full analytics', 'Dedicated support'],
-}
+import { createOwner, apiErrorMessage, FEATURE_FLAGS } from '../../api/superadmin'
 
 type Features = Record<string, boolean>
 
@@ -29,7 +22,7 @@ export default function CreateOwnerPage() {
     hostelName: '', hostelType: 'BOYS', city: 'Vijayawada', pincode: '', address: '',
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const [selectedPlan, setSelectedPlan] = useState('PROFESSIONAL')
+
   const [features, setFeatures] = useState<Features>({
     online_payment: true, referral_program: false, parking_management: false,
     cleaning_requests: false, weekly_menu: true, hostel_reviews: false,
@@ -67,7 +60,7 @@ export default function CreateOwnerPage() {
       email: form.email.trim().toLowerCase(),
       mobile: form.mobile,
       password: form.password,
-      planName: selectedPlan,
+      planName: 'FREE',
       features,
       hostelName: hostel.hostelName.trim(),
       hostelType: hostel.hostelType,
@@ -195,44 +188,10 @@ export default function CreateOwnerPage() {
           </div>
         </div>
 
-        {/* Section 3: Subscription Plan */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="px-5 py-4 border-b border-gray-50">
-            <h2 className="font-semibold text-gray-800 text-sm">Subscription Plan</h2>
-            <p className="text-xs text-gray-400 mt-0.5">Choose the plan for this owner</p>
-          </div>
-          <div className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {PLANS.map((plan) => {
-              const selected = selectedPlan === plan.id
-              return (
-                <button
-                  key={plan.id}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => setSelectedPlan(plan.id)}
-                  className={`text-left p-4 rounded-xl border-2 transition-all ${
-                    selected
-                      ? 'border-violet-500 bg-violet-50'
-                      : 'border-gray-200 bg-white hover:border-violet-300'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-bold text-gray-900 text-sm">{plan.name}</span>
-                    <div className={`w-4 h-4 rounded-full border-2 transition-all ${selected ? 'border-violet-500 bg-violet-500' : 'border-gray-300'}`} />
-                  </div>
-                  <p className={`text-lg font-bold mb-3 ${selected ? 'text-violet-700' : 'text-gray-800'}`}>{plan.price}</p>
-                  <ul className="space-y-1">
-                    {PLAN_FEATURES[plan.id].map((f) => (
-                      <li key={f} className="text-xs text-gray-500 flex items-center gap-1.5">
-                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${selected ? 'bg-violet-500' : 'bg-gray-300'}`} />
-                        {f}
-                      </li>
-                    ))}
-                  </ul>
-                </button>
-              )
-            })}
-          </div>
+        {/* Section 3: Plan — every owner starts free; more beds are bought from Plan & Billing */}
+        <div className="bg-violet-50 border border-violet-100 rounded-2xl px-5 py-4 text-sm text-violet-900">
+          <p className="font-semibold">Plan: free to start</p>
+          <p className="text-xs text-violet-800 mt-0.5">The owner gets the free beds set in Plans &amp; Pricing. They can buy more beds themselves from Plan &amp; Billing, or you can record an offline payment on their page.</p>
         </div>
 
         {/* Section 4: Feature Flags */}

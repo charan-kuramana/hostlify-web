@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Phone, Mail, Home, CreditCard, MessageSquare, Activity, LogOut, Pencil, X, FileCheck } from 'lucide-react'
 import Badge from '../../components/ui/Badge'
 import ResidentDocumentsPanel from '../../components/compliance/ResidentDocumentsPanel'
+import StayActions from '../../components/admin/StayActions'
 import {
   getMemberById, checkoutHosteller, getAllDues, getHostelComplaints,
   updateMember, getEmergencyContact, saveEmergencyContact,
@@ -45,6 +46,7 @@ export default function MemberDetail() {
   const [activeTab, setActiveTab] = useState<Tab>('overview')
   const [showCheckout, setShowCheckout] = useState(false)
   const [checkoutReason, setCheckoutReason] = useState('')
+  const [checkoutDate, setCheckoutDate] = useState(() => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }))
   const [edit, setEdit] = useState<EditForm | null>(null)
 
   const { data: member, isLoading } = useQuery({
@@ -71,7 +73,7 @@ export default function MemberDetail() {
 
   // Never fall back to the profile id here: it is a different id space and would check out someone else's booking
   const checkoutMut = useMutation({
-    mutationFn: () => checkoutHosteller(member!.bookingId, { reason: checkoutReason.trim() || undefined }),
+    mutationFn: () => checkoutHosteller(member!.bookingId, { reason: checkoutReason.trim() || undefined, checkoutDate }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['members'] })
       queryClient.invalidateQueries({ queryKey: ['member', id] })
@@ -255,6 +257,8 @@ export default function MemberDetail() {
         ))}
       </div>
 
+      {activeTab === 'overview' && <StayActions member={member} />}
+
       {/* ID & Documents Tab: Aadhaar check, agreement, checklists, deposit settlement */}
       {activeTab === 'documents' && <ResidentDocumentsPanel hostellerId={member.id} residentName={member.name} />}
 
@@ -413,8 +417,12 @@ export default function MemberDetail() {
             <p className="text-sm text-gray-500 mb-6">
               Are you sure you want to checkout <span className="font-semibold text-gray-700">{member.name}</span>? This will vacate room {member.roomNumber ?? '—'}.
             </p>
+            <label htmlFor="checkout-date" className="block text-xs font-semibold text-gray-500 -mt-3 mb-1">Last day of stay</label>
+            <input id="checkout-date" type="date" value={checkoutDate} max={new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })}
+              onChange={(e) => setCheckoutDate(e.target.value)}
+              className="w-full mb-3 px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-red-200" />
             <input value={checkoutReason} onChange={(e) => setCheckoutReason(e.target.value)} placeholder="Reason (optional)"
-              className="w-full -mt-3 mb-5 px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-red-200" />
+              className="w-full mb-5 px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-red-200" />
             <div className="flex gap-3">
               <button
                 onClick={() => setShowCheckout(false)}

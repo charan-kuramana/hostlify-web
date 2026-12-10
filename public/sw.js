@@ -1,5 +1,7 @@
 /* Hostlify service worker: installable app (offline shell + cached assets) and push notifications. */
-const CACHE = 'hostlify-shell-v1'
+const CACHE = 'hostlify-shell-v2'
+const ASSETS = 'hostlify-assets'
+const MAX_ASSETS = 250
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg', '/icon-192.png', '/icon-512.png']
 
 self.addEventListener('install', (event) => {
@@ -10,6 +12,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k.startsWith('hostlify-shell-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => trimAssets())
       .then(() => self.clients.claim())
   )
 })
@@ -25,8 +28,11 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone()
-          caches.open(CACHE).then((c) => c.put('/index.html', copy)).catch(() => {})
+          // Only a real page becomes the offline copy (never a 404/502 error page)
+          if (res.ok && (res.headers.get('content-type') || '').includes('text/html')) {
+            const copy = res.clone()
+            caches.open(CACHE).then((c) => c.put('/index.html', copy)).catch(() => {})
+          }
           return res
         })
         .catch(() => caches.match('/index.html').then((r) => r || caches.match('/')))
@@ -40,13 +46,20 @@ self.addEventListener('fetch', (event) => {
       caches.match(req).then((hit) => hit || fetch(req).then((res) => {
         if (res.ok) {
           const copy = res.clone()
-          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {})
+          caches.open(ASSETS).then((c) => c.put(req, copy)).then(trimAssets).catch(() => {})
         }
         return res
       }))
     )
   }
 })
+
+// Old releases' files pile up otherwise: keep only the most recent ones
+async function trimAssets() {
+  const c = await caches.open(ASSETS)
+  const keys = await c.keys()
+  if (keys.length > MAX_ASSETS) await Promise.all(keys.slice(0, keys.length - MAX_ASSETS).map((k) => c.delete(k)))
+}
 
 self.addEventListener('push', (event) => {
   let data = {}

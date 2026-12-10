@@ -4,6 +4,7 @@ import { Plus, X, UserCog, Mail, Phone, Shield, Trash2, Edit2, Briefcase, CheckC
 import PageHeader from '../../components/ui/PageHeader'
 import StatCard from '../../components/ui/StatCard'
 import Badge from '../../components/ui/Badge'
+import CredentialsCard from '../../components/admin/CredentialsCard'
 import { getStaffMembers, createStaffMember, updateStaffMember, deactivateStaffMember, getEmployees, addEmployee, recordSalary, getPayrollSummary, removeEmployee } from '../../api/staff'
 import { useAuthStore } from '../../store/authStore'
 import { useToastStore } from '../../store/toastStore'
@@ -40,6 +41,7 @@ export default function StaffManagement() {
   const [editId, setEditId] = useState<number | null>(null)
   const [form, setForm] = useState<StaffForm>(EMPTY_FORM)
   const [confirmDeactivate, setConfirmDeactivate] = useState<number | null>(null)
+  const [newCreds, setNewCreds] = useState<{ email: string; password: string; mobile?: string } | null>(null)
 
   const { data: staff = [], isLoading: staffLoading } = useQuery({
     queryKey: ['staff', activeHostelId],
@@ -49,10 +51,11 @@ export default function StaffManagement() {
 
   const createMut = useMutation({
     mutationFn: (data: Record<string, unknown>) => createStaffMember(data),
-    onSuccess: () => {
+    onSuccess: (created: any) => {
       queryClient.invalidateQueries({ queryKey: ['staff', activeHostelId] })
       setShowForm(false)
       setForm(EMPTY_FORM)
+      if (created?.temporaryPassword) setNewCreds({ email: created.email, password: created.temporaryPassword, mobile: created.mobile })
       show('success', 'Staff member added', 'New staff account has been created.')
     },
     onError: (err: any) => {
@@ -232,6 +235,13 @@ export default function StaffManagement() {
         subtitle="Manage staff accounts and employee payroll"
       />
 
+      {newCreds && (
+        <div className="space-y-2">
+          <CredentialsCard loginId={newCreds.email} password={newCreds.password} loginLabel="Email" loginPath="/auth/staff/login" whatsappTo={newCreds.mobile} />
+          <button onClick={() => setNewCreds(null)} className="text-xs font-semibold text-gray-500 hover:text-gray-700">I've shared it — hide</button>
+        </div>
+      )}
+
       {/* Tabs */}
       <div className="flex gap-1 bg-gray-100 rounded-xl p-1 w-fit">
         <button
@@ -344,7 +354,7 @@ export default function StaffManagement() {
                         type="password"
                         value={form.password}
                         onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
-                        placeholder="Hostlify@123 (default)"
+                        placeholder="Leave empty to generate one"
                         className={inputCls}
                       />
                     </div>

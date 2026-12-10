@@ -17,7 +17,7 @@ export default function Pricing() {
     <div className="space-y-6 max-w-4xl">
       <PageHeader title="Plans & Pricing" subtitle="Owners get the free tier automatically and can buy more beds themselves from Plan & Billing." />
       {s && <PricingForm key={s.updatedAt} s={s} />}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
         <div className="px-5 py-4 border-b border-gray-50 flex items-center"><h3 className="font-semibold text-gray-800 text-sm flex-1">Owner payments</h3><span className="text-sm font-bold text-gray-900">{inr(total)}</span></div>
         {payments.length === 0 ? <p className="text-sm text-gray-400 p-6 text-center">No payments yet. Record offline payments from an owner's page.</p> : (
           <table className="w-full text-sm">

@@ -2,7 +2,7 @@ import axios from 'axios'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8090/api/v1'
+const BASE_URL = import.meta.env.VITE_API_URL || '/api/v1'
 
 /** Login page of each portal, by role. */
 export const LOGIN_PATH: Record<string, string> = {
@@ -102,7 +102,7 @@ export const useAuthStore = create<AuthState>()(
         get().clearAuth()
         if (refreshToken) {
           try {
-            await axios.post(`${BASE_URL}/auth/logout?refreshToken=${encodeURIComponent(refreshToken)}`, null, { timeout: 3000 })
+            await axios.post(`${BASE_URL}/auth/logout`, { refreshToken }, { timeout: 3000 })
           } catch {
             // Session is already cleared locally; server-side revocation is best effort
           }
