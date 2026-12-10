@@ -3,6 +3,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Settings, QrCode, Building2, Save, Plus, ChevronDown, ChevronRight, Pencil, X, Check, BedDouble, IndianRupee, Globe, ShieldCheck } from 'lucide-react'
 import ComplianceSettingsPanel from '../../components/compliance/ComplianceSettingsPanel'
 import PageHeader from '../../components/ui/PageHeader'
+import LinkQr from '../../components/common/LinkQr'
+import RoomEditModal from '../../components/admin/RoomEditModal'
 import PaymentSettingsPanel from '../../components/payments/PaymentSettingsPanel'
 import ListingSettingsPanel from '../../components/listing/ListingSettingsPanel'
 import {
@@ -60,6 +62,7 @@ export default function AdminSettings() {
   // Add room state — keyed by floorId
   const [addingRoomFloorId, setAddingRoomFloorId] = useState<number | null>(null)
   const [newRoom, setNewRoom] = useState({ roomNumber: '', type: 'SINGLE', totalBeds: '1' })
+  const [editingRoom, setEditingRoom] = useState<{ id: number; name: string; type?: string; rent?: number | null } | null>(null)
 
   // Add bed state — keyed by roomId (we track locally per-room; rooms come from floor.rooms)
   const [addingBedRoomId, setAddingBedRoomId] = useState<number | null>(null)
@@ -404,6 +407,8 @@ export default function AdminSettings() {
       {/* Payments Tab */}
       {activeTab === 'payments' && activeHostelId && <PaymentSettingsPanel hostelId={activeHostelId} />}
 
+      {editingRoom && <RoomEditModal room={editingRoom} onClose={() => setEditingRoom(null)} />}
+
       {/* QR Code Tab */}
       {activeTab === 'qr' && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
@@ -411,10 +416,7 @@ export default function AdminSettings() {
           <p className="text-xs text-gray-400 mb-6">Share this QR code with prospective members to register online.</p>
           <div className="flex flex-col items-center gap-6">
             <div className="flex flex-col items-center gap-3">
-              <div className="w-40 h-40 rounded-2xl border-2 border-dashed border-gray-300 flex flex-col items-center justify-center gap-2 bg-gray-50">
-                <QrCode size={56} className="text-gray-300" />
-                <span className="text-xs text-gray-400 font-medium">QR Code</span>
-              </div>
+              <LinkQr url={`${window.location.origin}/auth/signup?hostelId=${activeHostelId}`} fileName={`hostel-${activeHostelId}-register-qr.png`} />
               <p className="text-sm font-semibold text-gray-700">Scan to Register</p>
               <p className="text-xs text-gray-400 text-center max-w-xs">
                 Members can scan this code to start their hostel registration process online.
@@ -437,12 +439,6 @@ export default function AdminSettings() {
                   style={{ background: 'linear-gradient(135deg, #1d6ea8, #1a8fd1)' }}
                 >
                   Copy Link
-                </button>
-                <button
-                  onClick={() => show('info', 'QR Code', 'QR code generation is coming soon.')}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 text-gray-600 text-sm font-semibold hover:bg-gray-50 transition-colors"
-                >
-                  Generate QR
                 </button>
               </div>
             </div>
@@ -575,7 +571,7 @@ export default function AdminSettings() {
                   <div className="border-t border-gray-50">
                     {/* Room table */}
                     {rooms.length > 0 && (
-                      <table className="w-full text-sm">
+                      <div className="overflow-x-auto"><table className="w-full text-sm min-w-[560px]">
                         <thead>
                           <tr className="bg-gray-50">
                             <th className="text-left px-5 py-2.5 text-xs font-semibold text-gray-400 uppercase tracking-wide">Room</th>
@@ -614,6 +610,14 @@ export default function AdminSettings() {
                                     </div>
                                   </td>
                                   <td className="px-5 py-3">
+                                    <div className="flex gap-1.5">
+                                    <button
+                                      onClick={() => setEditingRoom({ id: room.id, name: roomNum, type: room.type, rent: room.rentAmount ?? null })}
+                                      className="flex items-center gap-1 text-xs font-semibold text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 px-2.5 py-1.5 rounded-lg transition-colors whitespace-nowrap"
+                                    >
+                                      <Pencil size={12} />
+                                      Edit
+                                    </button>
                                     <button
                                       onClick={() => { setAddingBedRoomId(isAddingBedHere ? null : room.id); setNewBedLabel('') }}
                                       className="flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-800 bg-brand-50 hover:bg-brand-100 px-2.5 py-1.5 rounded-lg transition-colors whitespace-nowrap"
@@ -621,6 +625,7 @@ export default function AdminSettings() {
                                       <BedDouble size={12} />
                                       Add Bed
                                     </button>
+                                    </div>
                                   </td>
                                 </tr>
                                 {isAddingBedHere && (
@@ -661,7 +666,7 @@ export default function AdminSettings() {
                             )
                           })}
                         </tbody>
-                      </table>
+                      </table></div>
                     )}
                     {rooms.length === 0 && (
                       <div className="px-5 py-4 text-center text-xs text-gray-400">

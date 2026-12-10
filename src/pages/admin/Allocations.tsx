@@ -5,6 +5,8 @@ import {
 } from 'lucide-react'
 import Badge from '../../components/ui/Badge'
 import PageHeader from '../../components/ui/PageHeader'
+import AddResidentModal from '../../components/admin/AddResidentModal'
+import { UserPlus } from 'lucide-react'
 import { useAuthStore } from '../../store/authStore'
 import { useToastStore } from '../../store/toastStore'
 import {
@@ -639,10 +641,18 @@ type MainTab = 'requests' | 'allocations'
 
 export default function Allocations() {
   const [activeTab, setActiveTab] = useState<MainTab>('requests')
+  const [adding, setAdding] = useState(false)
+  const { activeHostelId: hostelId } = useAuthStore()
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Allocations" subtitle="Manage booking requests and direct bed allocations" />
+      <PageHeader title="Allocations" subtitle="Manage booking requests and direct bed allocations"
+        action={hostelId ? (
+          <button onClick={() => setAdding(true)} className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold text-white brand-gradient shadow-sm">
+            <UserPlus size={16} /> Add resident
+          </button>
+        ) : undefined} />
+      {adding && hostelId && <AddResidentModal hostelId={hostelId} onClose={() => setAdding(false)} />}
 
       <div className="flex gap-1 bg-gray-100 p-1 rounded-xl w-fit">
         {([

@@ -2,7 +2,7 @@ import axios from 'axios'
 import { useAuthStore, LOGIN_PATH } from '../store/authStore'
 import { useToastStore } from '../store/toastStore'
 
-const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8090/api/v1'
+const BASE_URL = import.meta.env.VITE_API_URL || '/api/v1'
 
 export const apiClient = axios.create({
   baseURL: BASE_URL,
@@ -18,6 +18,23 @@ apiClient.interceptors.request.use((config) => {
   return config
 })
 
+// One refresh at a time: when several requests expire together they all wait for the same renewal
+let refreshing: Promise<void> | null = null
+function renewSession(): Promise<void> {
+  if (!refreshing) {
+    refreshing = (async () => {
+      const refreshToken = localStorage.getItem('hostlify-refresh-token')
+      if (!refreshToken) throw new Error('No refresh token')
+      const response = await axios.post(`${BASE_URL}/auth/refresh`, { refreshToken })
+      if (!response.data.success) throw new Error('Refresh failed')
+      const { accessToken, refreshToken: newRefreshToken } = response.data.data
+      localStorage.setItem('hostlify-access-token', accessToken)
+      localStorage.setItem('hostlify-refresh-token', newRefreshToken)
+    })().finally(() => { setTimeout(() => { refreshing = null }, 0) })
+  }
+  return refreshing
+}
+
 apiClient.interceptors.response.use(
   (res) => res,
   async (error) => {
@@ -30,20 +47,10 @@ apiClient.interceptors.response.use(
       originalRequest._retry = true
 
       try {
-        const refreshToken = localStorage.getItem('hostlify-refresh-token')
-        if (!refreshToken) throw new Error('No refresh token')
-
-        const response = await axios.post(`${BASE_URL}/auth/refresh?refreshToken=${refreshToken}`)
-
-        if (response.data.success) {
-          const { accessToken, refreshToken: newRefreshToken } = response.data.data
-          localStorage.setItem('hostlify-access-token', accessToken)
-          localStorage.setItem('hostlify-refresh-token', newRefreshToken)
-
-          // The request interceptor attaches the new token from localStorage on retry
-          // (no global default header — it would outlive a later logout).
-          return apiClient(originalRequest)
-        }
+        await renewSession()
+        // The request interceptor attaches the new token from localStorage on retry
+        // (no global default header — it would outlive a later logout).
+        return apiClient(originalRequest)
       } catch (refreshError) {
         // Session can't be renewed (expired/revoked/suspended): back to this portal's login
         const role = useAuthStore.getState().role
@@ -57,7 +64,9 @@ apiClient.interceptors.response.use(
     const status = error.response?.status
     const isAuthEndpointError = originalRequest?.url?.startsWith('/auth/')
 
-    if (!isAuthEndpointError && status) {
+    if (!isAuthEndpointError && !status && !axios.isCancel(error)) {
+      useToastStore.getState().show('error', 'No connection', 'Could not reach Hostlify. Check your internet and try again.')
+    } else if (!isAuthEndpointError && status) {
       const show = useToastStore.getState().show
       if (status === 400 || status === 409) {
         const msg = error.response?.data?.message ?? 'Request failed'
@@ -66,6 +75,8 @@ apiClient.interceptors.response.use(
         show('error', 'Session expired', 'Please login again')
       } else if (status === 403) {
         show('error', 'Access denied', 'You do not have permission to perform this action')
+      } else if (status === 429) {
+        show('error', 'Slow down', error.response?.data?.message ?? 'Too many attempts. Please wait a minute.')
       } else if (status >= 500) {
         show('error', 'Server error', 'Something went wrong on our end. Please try again.')
       }

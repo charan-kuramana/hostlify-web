@@ -48,7 +48,7 @@ export const loginSuperAdmin = (data: LoginPayload) =>
   apiClient.post<ApiResponse<AuthData>>('/auth/superadmin/login', data).then((r) => r.data)
 
 export const refreshAuthToken = (refreshToken: string) =>
-  apiClient.post<ApiResponse<AuthData>>(`/auth/refresh?refreshToken=${refreshToken}`).then((r) => r.data)
+  apiClient.post<ApiResponse<AuthData>>(`/auth/refresh`, { refreshToken }).then((r) => r.data)
 
 export const requestPasswordOtp = (email: string) =>
   apiClient.post<ApiResponse<null>>('/auth/forgot-password', { email }).then((r) => r.data)

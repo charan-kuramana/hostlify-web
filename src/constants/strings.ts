@@ -21,6 +21,8 @@ export const STRINGS = {
         signIn: 'Sign In',
         signUp: 'Sign Up',
         emailPlaceholder: 'yourname@email.com',
+        loginId: 'Email or mobile number',
+        loginIdPlaceholder: 'you@email.com or 98xxxxxx10',
         password: 'Password',
         passwordPlaceholder: '••••••••',
         forgotPassword: 'Forgot password?',

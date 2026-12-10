@@ -101,33 +101,50 @@ const NAV: NavEntry[] = [
 const FINANCE_ROUTES = new Set(['/admin/payments', '/admin/expenses', '/admin/employees', '/admin/revenue', '/admin/staff',
   '/admin/attendance', '/admin/meters', '/admin/billing', '/admin/gateways'])
 
-function filterForSupervisor(entries: NavEntry[]): NavEntry[] {
+// Same tiers as the API (HostelAccess): money, management, front desk
+const FINANCE_ROLES = ['OWNER', 'ADMIN', 'MANAGER', 'RECEPTIONIST']
+const MANAGEMENT_ROLES = ['OWNER', 'ADMIN', 'MANAGER']
+const FRONT_DESK_ROLES = [...FINANCE_ROLES, 'SUPERVISOR']
+
+function hiddenRoutes(subRole: string | null): Set<string> {
+  const hidden = new Set<string>()
+  const r = subRole ?? ''
+  if (!MANAGEMENT_ROLES.includes(r)) FINANCE_ROUTES.forEach((p) => { if (p !== '/admin/payments') hidden.add(p) })
+  if (!FINANCE_ROLES.includes(r)) hidden.add('/admin/payments')
+  if (!FRONT_DESK_ROLES.includes(r)) { hidden.add('/admin/allocations'); hidden.add('/admin/checkouts') }
+  return hidden
+}
+
+function withoutRoutes(entries: NavEntry[], hidden: Set<string>): NavEntry[] {
+  if (!hidden.size) return entries
   return entries
     .map((e) => {
       if ('children' in e) {
-        const kids = (e as NavGroup).children.filter((c) => !FINANCE_ROUTES.has(c.to))
+        const kids = (e as NavGroup).children.filter((c) => !hidden.has(c.to))
         return kids.length ? { ...e, children: kids } : null
       }
-      return FINANCE_ROUTES.has((e as NavItem).to) ? null : e
+      return hidden.has((e as NavItem).to) ? null : e
     })
     .filter(Boolean) as NavEntry[]
 }
 
 export default function AdminLayout() {
   const subRole = useAuthStore((s) => s.subRole)
-  const isSupervisor = subRole === 'SUPERVISOR'
   // Plan & Billing is for the owner and admins only
   const byRole = subRole === 'OWNER' || subRole === 'ADMIN' ? NAV : NAV.filter((e) => !('to' in e) || (e as NavItem).to !== '/admin/billing')
   // Payment gateways hold the owner's own account keys: owner only
   const visible = subRole === 'OWNER' ? byRole : byRole.map((e) => 'children' in e
     ? { ...e, children: (e as NavGroup).children.filter((c) => c.to !== '/admin/gateways') } : e)
-  const navItems = isSupervisor ? filterForSupervisor(visible) : visible
+  const hidden = hiddenRoutes(subRole)
+  const navItems = withoutRoutes(visible, hidden)
 
   const bottomNav: NavItem[] = [
     { label: 'Home', to: '/admin/dashboard', icon: LayoutDashboard },
-    { label: 'Allocations', to: '/admin/allocations', icon: ClipboardList },
+    hidden.has('/admin/allocations')
+      ? { label: 'Visitors', to: '/admin/visitors', icon: DoorOpen }
+      : { label: 'Allocations', to: '/admin/allocations', icon: ClipboardList },
     { label: 'Members', to: '/admin/members', icon: Users },
-    isSupervisor
+    hidden.has('/admin/payments')
       ? { label: 'Complaints', to: '/admin/complaints', icon: MessageSquare }
       : { label: 'Payments', to: '/admin/payments', icon: CreditCard },
   ]

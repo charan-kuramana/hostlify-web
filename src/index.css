@@ -407,3 +407,10 @@
     -ms-overflow-style: none;
     scrollbar-width: none;
 }
+/* Modals: on small phones (or with the keyboard open) keep the whole dialog reachable by scrolling */
+.fixed.inset-0 > .bg-white.rounded-2xl,
+.fixed.inset-0 > form.bg-white.rounded-2xl {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

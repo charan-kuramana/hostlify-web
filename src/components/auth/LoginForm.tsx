@@ -55,12 +55,15 @@ export default function LoginForm({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
-            label={STRINGS.auth.email}
-            type="email"
+            label={STRINGS.auth.loginId}
+            type="text"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder={STRINGS.auth.emailPlaceholder}
+            placeholder={STRINGS.auth.loginIdPlaceholder}
           />
 
           <div>

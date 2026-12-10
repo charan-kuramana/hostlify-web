@@ -372,3 +372,41 @@ export const logCleaning = (hostelId: number, data: { roomId?: number; area?: st
   return apiClient.post(`/housekeeping/hostel/${hostelId}/log`, f).then((r) => r.data.data)
 }
 export const deleteCleaningLog = (id: number) => apiClient.delete(`/housekeeping/log/${id}`).then((r) => r.data.data)
+
+// ─── Go-live: add residents, move rooms, change rent, edit structure ───────────
+
+export interface AddResidentResult {
+  authUserId: number
+  profileId: number
+  loginId: string
+  tempPassword: string
+  hasEmail: boolean
+  message: string
+  booking: { id: number; rentAmount: number }
+}
+
+/** Staff: create a resident (walk-in or already living here) and give them a bed in one step. */
+export const addResident = (data: Record<string, unknown>) =>
+  apiClient.post('/booking/add-resident', data).then((r) => r.data.data as AddResidentResult)
+
+/** Staff: new one-time password for a resident of their hostel. */
+export const resetResidentPassword = (hostellerProfileId: number) =>
+  apiClient.post(`/booking/residents/${hostellerProfileId}/reset-password`).then((r) => r.data.data as { loginId: string; tempPassword: string })
+
+export const transferResident = (bookingId: number, data: { bedId: number; newRent?: number; note?: string }) =>
+  apiClient.post(`/booking/${bookingId}/transfer`, data).then((r) => r.data.data)
+
+export const changeResidentRent = (bookingId: number, data: { newRent: number; fromMonth?: string; note?: string }) =>
+  apiClient.post(`/booking/${bookingId}/rent`, data).then((r) => r.data.data as { billsUpdated: number })
+
+export const getStayChanges = (bookingId: number) =>
+  apiClient.get(`/booking/${bookingId}/changes`).then((r) => r.data.data as any[])
+
+export const updateRoom = (roomId: number, data: { roomName?: string; roomType?: string; rentAmount?: number | string }) =>
+  apiClient.put(`/rooms/${roomId}`, data).then((r) => r.data.data)
+
+export const renameBed = (bedId: number, bedName: string) =>
+  apiClient.put(`/beds/${bedId}`, { bedName }).then((r) => r.data.data)
+
+export const deleteRoom = (roomId: number) => apiClient.delete(`/rooms/${roomId}`).then((r) => r.data)
+export const deleteBed = (bedId: number) => apiClient.delete(`/beds/${bedId}`).then((r) => r.data)

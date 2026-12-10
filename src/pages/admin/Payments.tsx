@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { IndianRupee, X, AlertTriangle, CheckCircle2, Clock, Plus, Receipt, MessageCircle, BellRing, Ban, Download, ShieldCheck, XCircle } from 'lucide-react'
 import Badge from '../../components/ui/Badge'
 import PageHeader from '../../components/ui/PageHeader'
+import ReportsExport from '../../components/payments/ReportsExport'
 import StatCard from '../../components/ui/StatCard'
 import AddChargeModal from '../../components/payments/AddChargeModal'
 import PushToggle from '../../components/common/PushToggle'
@@ -169,6 +170,8 @@ export default function Payments() {
             </button>
           </div>
         } />
+
+      {activeHostelId && <ReportsExport hostelId={activeHostelId} />}
 
       {showCharge && activeHostelId && (
         <AddChargeModal hostelId={activeHostelId} submitting={chargeMut.isPending} onSubmit={(d) => chargeMut.mutate(d)} onClose={() => setShowCharge(false)} />

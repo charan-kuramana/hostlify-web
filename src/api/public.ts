@@ -3,7 +3,7 @@ import axios from 'axios'
 // Plain client for the no-login pages: no auth token, no session-refresh redirects, no global error toasts
 // (forms show their own errors inline).
 const publicClient = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:8090/api/v1',
+  baseURL: import.meta.env.VITE_API_URL || '/api/v1',
   headers: { 'Content-Type': 'application/json' },
 })
 
